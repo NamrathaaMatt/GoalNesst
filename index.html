@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoalNest | Smart Saving for Life Goals </title>
+    <style>
+        :root {
+            --primary:#305669; /* Deep Forest Green (Trust/Growth) */
+            --secondary: #f4f7f6;
+            --accent: #e67e22; /* Warm Orange (Action) */
+            --text-dark: #2c3e50;
+            --text-light: #7f8c8d;
+            --white: #ffffff;
+            --error: #e74c3c;
+            --success: #27ae60;
+            --card-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f0f2f5; margin: 0; color: var(--text-dark); }
+
+        /* Navigation / Header */
+        header { background: var(--primary); color: var(--white); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 1.5rem; font-weight: bold; letter-spacing: 1px; }
+
+        /* Main Container */
+        .container { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+
+        /* Screens */
+        .screen { display: none; background: var(--white); padding: 2.5rem; border-radius: 12px; box-shadow: var(--card-shadow); animation: fadeIn 0.4s ease; }
+        .active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h2 { color: var(--primary); margin-top: 0; border-bottom: 2px solid var(--secondary); padding-bottom: 10px; }
+        p { color: var(--text-light); line-height: 1.6; }
+
+        /* Form Elements */
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: 600; }
+        input[type="number"], input[type="text"], select { width: 100%; padding: 0.8rem; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; }
+        .btn-group { display: flex; gap: 1rem; margin-top: 2rem; }
+        .btn { padding: 0.8rem 2rem; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: 0.3s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-outline { background: transparent; border: 2px solid var(--primary); color: var(--primary); }
+
+        /* Goal Selection Grid */
+        .goal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+        .goal-option { border: 2px solid var(--secondary); padding: 1rem; border-radius: 8px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .goal-option.selected { border-color: var(--primary); background: #f0fff0; }
+        .goal-option input { display: none; }
+
+        /* Dashboard Specifics */
+        .wallet-container { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .wallet-card { background: var(--white); border-left: 5px solid var(--primary); padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .progress-bar { background: #eee; height: 10px; border-radius: 5px; margin: 10px 0; overflow: hidden; }
+        .progress-fill { background: var(--success); height: 100%; width: 0%; transition: 1s; }
+        
+        /* Alerts & Insights */
+        .alert { padding: 1rem; border-radius: 6px; margin-bottom: 1rem; font-weight: 500; }
+        .alert-warning { background: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+        .alert-info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .alert-error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        .funding-suggestion { background: #fdf2e9; border-left: 4px solid var(--accent); padding: 1rem; margin-top: 1rem; border-radius: 4px; }
+
+        @media (max-width: 600px) {
+            .wallet-container { grid-template-columns: 1fr; }
+            .btn-group { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">GoalNest </div>
+    <div style="font-size: 0.9rem; opacity: 0.8;">Smart Saving for Life Goals</div>
+</header>
+
+<div class="container">
+    
+    <!-- STEP 1: Financial Input -->
+    <section id="step1" class="screen active">
+        <h2>Personal Finance</h2>
+        <p>Let's start with your current financial capacity.</p>
+        <div class="form-group">
+            <label>Monthly Income (₹)</label>
+            <input type="number" id="income" placeholder="e.g. 50000">
+        </div>
+        <div class="form-group">
+            <label>Monthly Saving Capacity (₹)</label>
+            <input type="number" id="capacity" placeholder="e.g. 15000">
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="nextStep(2)">Continue</button>
+        </div>
+    </section>
+
+    <!-- STEP 2: Loan Information -->
+    <section id="step2" class="screen">
+        <h2>Loan Obligations</h2>
+        <p>Do you currently have any loans to repay?</p>
+        <div class="form-group">
+            <select id="hasLoan" onchange="toggleLoanFields()">
+                <option value="no">No, I am debt-free</option>
+                <option value="yes">Yes, I have active loans</option>
+            </select>
+        </div>
+        <div id="loanFields" style="display:none;">
+            <div class="form-group">
+                <label>Loan Type</label>
+                <select id="loanType">
+                    <option>Education</option>
+                    <option>Home</option>
+                    <option>Car</option>
+                    <option>Personal</option>
+                    <option>Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Monthly EMI Amount (₹)</label>
+                <input type="number" id="emi" value="0">
+            </div>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-outline" onclick="prevStep(1)">Back</button>
+            <button class="btn btn-primary" onclick="nextStep(3)">Next</button>
+        </div>
+    </section>
+
+    <!-- STEP 3: Goal Selection -->
+    <section id="step3" class="screen">
+        <h2>What are your dreams?</h2>
+        <p>Select the goals you want to plan for (Select multiple).</p>
+        <div class="goal-grid">
+            <label class="goal-option" onclick="toggleGoalSelect(this)">
+                <input type="checkbox" name="goal" value="Higher Studies"> Higher Studies
+            </label>
+            <label class="goal-option" onclick="toggleGoalSelect(this)">
+                <input type="checkbox" name="goal" value="Travel"> Travel
+            </label>
+            <label class="goal-option" onclick="toggleGoalSelect(this)">
+                <input type="checkbox" name="goal" value="Gold"> Gold
+            </label>
+            <label class="goal-option" onclick="toggleGoalSelect(this)">
+                <input type="checkbox" name="goal" value="Marriage"> Marriage
+            </label>
+            <label class="goal-option" onclick="toggleGoalSelect(this)">
+                <input type="checkbox" name="goal" value="House"> House
+            </label>
+            <label class="goal-option" onclick="toggleGoalSelect(this)">
+                <input type="checkbox" name="goal" value="Emergency Fund"> Emergency Fund
+            </label>
+        </div>
+        <div class="btn-group">
+            <button class="btn btn-outline" onclick="prevStep(2)">Back</button>
+            <button class="btn btn-primary" onclick="initGoalDetails()">Next</button>
+        </div>
+    </section>
+
+    <!-- STEP 4: Goal Details -->
+    <section id="step4" class="screen">
+        <h2>Goal Specifics</h2>
+        <p>Define the target and timeline for each goal.</p>
+        <div id="goalInputs"></div>
+        <div class="btn-group">
+            <button class="btn btn-outline" onclick="prevStep(3)">Back</button>
+            <button class="btn btn-primary" onclick="generateDashboard()">Analyze & Finish</button>
+        </div>
+    </section>
+
+    <!-- STEP 6: Dashboard -->
+    <section id="step5" class="screen">
+        <h2>Your Virtual Wallet Dashboard</h2>
+        
+        <!-- Comparison Analysis -->
+        <div id="analysisAlert"></div>
+
+        <!-- Dashboard Grid -->
+        <div class="wallet-container" id="dashboardGrid"></div>
+
+        <hr style="margin: 2rem 0; border: 0; border-top: 1px solid #eee;">
+
+        <!-- Extra Savings & Investment -->
+        <div class="alert alert-info">
+            <strong>💡 Monthly Nudge:</strong> You saved ₹2,000 extra this month. Would you like to add it to your <strong>Emergency Fund</strong>?
+        </div>
+
+        <h3>Investment Suggestions</h3>
+        <p>Grow your savings faster with these options:</p>
+        <div id="investmentTips"></div>
+
+        <div class="alert alert-error" style="margin-top: 2rem;">
+            <strong>⚠️ Spending Alert:</strong> Your recent ₹5,000 spending from the 'Travel' bucket may delay your goal by 4 months.
+        </div>
+
+        <h3>Alternative Funding & Opportunities</h3>
+        <div id="fundingSuggestions"></div>
+
+        <div class="btn-group">
+            <button class="btn btn-primary" onclick="location.reload()">Reset Planner</button>
+        </div>
+    </section>
+
+</div>
+
+<script>
+    let userData = {
+        income: 0,
+        capacity: 0,
+        emi: 0,
+        goals: []
+    };
+
+    function nextStep(step) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById('step' + step).classList.add('active');
+    }
+
+    function prevStep(step) {
+        nextStep(step);
+    }
+
+    function toggleLoanFields() {
+        const val = document.getElementById('hasLoan').value;
+        document.getElementById('loanFields').style.display = (val === 'yes') ? 'block' : 'none';
+    }
+
+    function toggleGoalSelect(el) {
+        el.classList.toggle('selected');
+    }
+
+    function initGoalDetails() {
+        const selected = document.querySelectorAll('input[name="goal"]:checked');
+        if (selected.length === 0) {
+            alert("Please select at least one goal.");
+            return;
+        }
+
+        const container = document.getElementById('goalInputs');
+        container.innerHTML = '';
+
+        selected.forEach(goal => {
+            container.innerHTML += `
+                <div class="wallet-card" style="margin-bottom: 1rem;">
+                    <h4 style="margin: 0 0 10px 0;">${goal.value}</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div>
+                            <label style="font-size:0.8rem;">Target Amount (₹)</label>
+                            <input type="number" class="target-amt" data-name="${goal.value}" placeholder="100000">
+                        </div>
+                        <div>
+                            <label style="font-size:0.8rem;">Duration (Months)</label>
+                            <input type="number" class="duration-mo" placeholder="24">
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        nextStep(4);
+    }
+
+    function generateDashboard() {
+        userData.income = parseFloat(document.getElementById('income').value) || 0;
+        userData.capacity = parseFloat(document.getElementById('capacity').value) || 0;
+        userData.emi = (document.getElementById('hasLoan').value === 'yes') ? parseFloat(document.getElementById('emi').value) : 0;
+        
+        const targetInputs = document.querySelectorAll('.target-amt');
+        const durationInputs = document.querySelectorAll('.duration-mo');
+        
+        userData.goals = [];
+        let totalRequiredMonthly = 0;
+
+        for (let i = 0; i < targetInputs.length; i++) {
+            const name = targetInputs[i].getAttribute('data-name');
+            const target = parseFloat(targetInputs[i].value) || 0;
+            const months = parseFloat(durationInputs[i].value) || 1;
+            const required = target / months;
+            
+            totalRequiredMonthly += required;
+            
+            userData.goals.push({ name, target, months, required });
+        }
+
+        renderDashboard(totalRequiredMonthly);
+        nextStep(5);
+    }
+
+    function renderDashboard(totalRequired) {
+        const grid = document.getElementById('dashboardGrid');
+        const alertBox = document.getElementById('analysisAlert');
+        const investmentBox = document.getElementById('investmentTips');
+        const fundingBox = document.getElementById('fundingSuggestions');
+        
+        grid.innerHTML = '';
+        
+        // Analysis Alert
+        const actualAvailable = userData.capacity - userData.emi;
+        if (actualAvailable < totalRequired) {
+            alertBox.innerHTML = `
+                <div class="alert alert-warning">
+                    <strong>Shortfall Alert:</strong> Your plan requires <b>₹${totalRequired.toFixed(0)}/mo</b> but you have <b>₹${actualAvailable.toFixed(0)}</b> available (after EMI).<br>
+                    💡 <i>Suggested: Increase duration, reduce target, or explore funding options below.</i>
+                </div>
+            `;
+        } else {
+            alertBox.innerHTML = `<div class="alert alert-success">Your savings plan is sustainable! Keep it up.</div>`;
+        }
+
+        // Virtual Wallets
+        userData.goals.forEach(goal => {
+            const progress = 15; // Simulated initial progress
+            grid.innerHTML += `
+                <div class="wallet-card">
+                    <div style="display:flex; justify-content:space-between;">
+                        <strong>${goal.name}</strong>
+                        <span style="color:var(--primary); font-weight:bold;">₹${goal.required.toFixed(0)}/mo</span>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" style="width: ${progress}%"></div></div>
+                    <small>Goal: ₹${goal.target.toLocaleString()} in ${goal.months} months</small>
+                </div>
+            `;
+        });
+
+        // Investment Tips
+        investmentBox.innerHTML = `
+            <ul>
+                <li><b>Mutual Fund SIP:</b> Best for "${userData.goals[0].name}" to earn ~12% long term.</li>
+                <li><b>Fixed Deposits:</b> Safe growth for short term goals (< 2 years).</li>
+                <li><b>Gold ETFs:</b> Protect your wealth against inflation.</li>
+            </ul>
+        `;
+
+        // Funding Suggestions based on goals
+        fundingBox.innerHTML = '';
+        const uniqueGoals = userData.goals.map(g => g.name);
+        
+        if (uniqueGoals.includes('Higher Studies')) {
+            fundingBox.innerHTML += `<div class="funding-suggestion"><strong>Studies:</strong> Apply for 'She-Inspires' Scholarships or Vidya Lakshmi Grants.</div>`;
+        }
+        if (uniqueGoals.includes('House')) {
+            fundingBox.innerHTML += `<div class="funding-suggestion"><strong>House:</strong> Check PMAY government schemes for first-time female owners.</div>`;
+        }
+        if (uniqueGoals.includes('Emergency Fund')) {
+            fundingBox.innerHTML += `<div class="funding-suggestion"><strong>Emergency:</strong> Consider a high-yield savings account or Liquid Funds.</div>`;
+        }
+        if (uniqueGoals.includes('Travel')) {
+            fundingBox.innerHTML += `<div class="funding-suggestion"><strong>Travel:</strong> Look into Travel Reward credit cards to offset flight costs.</div>`;
+        }
+    }
+</script>
+
+</body>
+</html>
